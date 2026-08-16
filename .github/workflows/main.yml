@@ -1,0 +1,56 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get game files
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            python3-pip \
+            build-essential \
+            git \
+            zip \
+            unzip \
+            openjdk-17-jdk
+
+      - name: Install Buildozer
+        run: |
+          pip3 install --user buildozer cython
+
+      - name: Create Buildozer spec
+        run: |
+          cat > buildozer.spec <<'EOF'
+          [app]
+          title = Alien Battle
+          package.name = alienbattle
+          package.domain = org.alienbattle
+          source.dir = .
+          source.include_exts = py,png,jpg,jpeg,wav,ogg
+          version = 1.0
+          requirements = python3,pygame
+          orientation = landscape
+          fullscreen = 0
+
+          [buildozer]
+          log_level = 2
+          warn_on_root = 0
+          EOF
+
+      - name: Build APK
+        run: |
+          buildozer android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlienBattle-APK
+          path: bin/*.apk
